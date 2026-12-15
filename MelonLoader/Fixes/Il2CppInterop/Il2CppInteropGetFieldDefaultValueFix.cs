@@ -155,8 +155,18 @@ namespace MelonLoader.Fixes.Il2CppInterop
             // Get Current List from Field
             List<object> replacementSignatures = new();
             Array currentSigs = (Array)_s_Signatures.GetValue(null);
+            // The shorter V Rising signature can match an unrelated function before the
+            // Unity 6000.3 signature is tried. Prefer the latter when Interop supplies it.
+            var version = InternalUtils.UnityInformationHandler.EngineVersion;
+            bool preferUnity6 = version.Major == 6000 && version.Minor >= 3;
+            const string unity6Pattern = "\x48\x89\x5C\x24\x08\x57\x48\x81\xEC\x00\x00\x00\x00\x48\x8B\x41\x10\x48\x8B\xD9\x48\x8B\xFA\x48\x2B\x98";
             foreach (var item in currentSigs!)
-                replacementSignatures.Add(item);
+            {
+                if (preferUnity6 && (string)_signatureDefinition_pattern.GetValue(item) == unity6Pattern)
+                    replacementSignatures.Insert(0, item);
+                else
+                    replacementSignatures.Add(item);
+            }
 
             // Iterate through New Signatures
             foreach (var newSig in _signaturesToAdd)
